@@ -12,3 +12,12 @@ dependencies = [
 
 [tool.uv]
 package = false
+
+[tool.black]
+line-length = 100
+target-version = ["py312"]
+
+[dependency-groups]
+dev = [
+    "black>=26.12.0",
+]

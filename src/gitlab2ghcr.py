@@ -1,5 +1,4 @@
 import sys
-
 from exceptions import Gitlab2GhcrError
 from gitlab import list_repositories
 from utils import env, print_repositories

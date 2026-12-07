@@ -1,7 +1,5 @@
 from urllib.parse import quote
-
 from requests import RequestException, get
-
 from exceptions import AuthenticationError, ProjectNotFound, RegistryAPIError
 from models import Repository
 

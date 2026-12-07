@@ -14,6 +14,7 @@ Container Registry (ghcr.io). GitLab is always the source, ghcr.io the destinati
 uv sync                      # create .venv, install from uv.lock
 uv run src/gitlab2ghcr.py    # run the CLI
 uv add <package>             # add a dependency
+uv run black src/            # format
 ```
 
 This is a **non-packaged** uv project (`[tool.uv] package = false`). There is no
@@ -43,6 +44,8 @@ Modules import each other by name (`from gitlab import list_repositories`), sinc
   something genuinely non-obvious, never to restate what the next line does.
 - **One-line docstrings, and only where the name isn't enough.** Skip the docstring on
   a function whose body is three obvious lines. No parameter/return sections.
+- **No module-level docstring.** Don't open a file with a one-liner describing what the
+  module is for — the filename and its contents already say that.
 - Keep functions short and flat. Prefer a few plain functions over classes.
 - Short local names are fine in a three-line scope (`w`, `h`, `r`); use full words at
   module scope and in signatures.
@@ -114,6 +117,8 @@ a table to a thousand characters. Show the first few plus `+N more`, and keep th
 count in its own column.
 
 ## Verifying changes
+
+Run `uv run black src/` before reporting done — it formats in place and exits clean.
 
 The maintainer's credentials are in `.env`, so run the real thing:
 
