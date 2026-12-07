@@ -1,0 +1,26 @@
+"""Pydantic models for GitLab Container Registry responses."""
+
+from datetime import datetime
+
+from pydantic import BaseModel
+
+
+class Tag(BaseModel):
+    name: str
+    path: str = ""
+    location: str = ""
+
+
+class Repository(BaseModel):
+    id: int
+    name: str
+    path: str
+    location: str
+    project_id: int | None = None
+    created_at: datetime | None = None
+    status: str | None = None
+    tags: list[Tag] = []
+
+    @property
+    def tag_names(self) -> list[str]:
+        return [tag.name for tag in self.tags]
