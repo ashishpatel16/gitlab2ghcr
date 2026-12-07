@@ -1,9 +1,8 @@
-"""Migrate images and tags from GitLab Container Registry to ghcr.io."""
-
 import sys
 
 from exceptions import Gitlab2GhcrError
-from utils import env, list_repositories, print_repositories
+from gitlab import list_repositories
+from utils import env, print_repositories
 
 
 def main():

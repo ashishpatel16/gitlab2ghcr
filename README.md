@@ -66,7 +66,7 @@ Or from your own code — `list_repositories` takes its config as arguments and 
 `models.Repository` objects:
 
 ```python
-from utils import list_repositories
+from gitlab import list_repositories
 
 repositories = list_repositories(
     gitlab_url="https://gitlab.com",
@@ -89,7 +89,8 @@ uv add <package>
 .
 ├── src/
 │   ├── gitlab2ghcr.py   # entry point
-│   ├── utils.py         # GitLab registry calls + table output
+│   ├── gitlab.py        # GitLab registry API client
+│   ├── utils.py         # env config + table output
 │   ├── models.py        # pydantic models for registry responses
 │   └── exceptions.py    # user-facing error types
 ├── .env.example         # env var template (committed)

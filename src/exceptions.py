@@ -1,6 +1,3 @@
-"""Custom exceptions. Every message here is safe to show the CLI user as-is."""
-
-
 class Gitlab2GhcrError(Exception):
     """Base class for expected failures, printed without a traceback."""
 

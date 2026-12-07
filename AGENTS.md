@@ -23,15 +23,16 @@ console script and no `src/<package>/__init__.py` — run files by path.
 
 ```
 src/
-├── gitlab2ghcr.py   # entry point: reads env, calls utils, catches errors
-├── utils.py         # registry calls + table output
+├── gitlab2ghcr.py   # entry point: reads env, calls gitlab/utils, catches errors
+├── gitlab.py        # GitLab registry API client
+├── utils.py         # env config + table output
 ├── models.py        # pydantic models for API responses
 └── exceptions.py    # user-facing error types
 ```
 
 **Keep `src/` flat — no subfolders.** This is why the project is non-packaged: uv's
 build backend requires a package directory, and the flat layout wins over packaging.
-Modules import each other by name (`from utils import list_repositories`), since
+Modules import each other by name (`from gitlab import list_repositories`), since
 `src/` is on `sys.path` when a file there is run.
 
 ## Code style

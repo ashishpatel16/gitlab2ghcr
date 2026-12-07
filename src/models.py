@@ -1,5 +1,3 @@
-"""Pydantic models for GitLab Container Registry responses."""
-
 from datetime import datetime
 
 from pydantic import BaseModel
