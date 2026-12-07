@@ -90,6 +90,7 @@ uv add <package>
 ├── src/
 │   ├── gitlab2ghcr.py   # entry point
 │   ├── gitlab.py        # GitLab registry API client
+│   ├── github.py        # GHCR/GitHub Packages API client
 │   ├── utils.py         # env config + table output
 │   ├── models.py        # pydantic models for registry responses
 │   └── exceptions.py    # user-facing error types

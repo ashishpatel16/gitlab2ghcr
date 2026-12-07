@@ -1,7 +1,8 @@
 import sys
 from exceptions import Gitlab2GhcrError
 from gitlab import list_repositories
-from utils import env, print_repositories
+from github import list_images
+from utils import env, print_images, print_repositories
 
 
 def main():
@@ -11,6 +12,12 @@ def main():
         project=env("GITLAB_PROJECT"),
     )
     print_repositories(repositories)
+
+    images = list_images(
+        owner=env("GITHUB_OWNER"),
+        token=env("GITHUB_TOKEN"),
+    )
+    print_images(images)
 
 
 if __name__ == "__main__":

@@ -21,3 +21,13 @@ class Repository(BaseModel):
     @property
     def tag_names(self) -> list[str]:
         return [tag.name for tag in self.tags]
+
+
+class Package(BaseModel):
+    id: int
+    name: str
+    package_type: str
+    visibility: str | None = None
+    created_at: datetime | None = None
+    updated_at: datetime | None = None
+    tags: list[str] = []

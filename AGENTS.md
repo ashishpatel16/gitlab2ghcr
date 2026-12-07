@@ -25,7 +25,8 @@ console script and no `src/<package>/__init__.py` — run files by path.
 ```
 src/
 ├── gitlab2ghcr.py   # entry point: reads env, calls gitlab/utils, catches errors
-├── gitlab.py        # GitLab registry API client
+├── gitlab.py        # GitLab registry API client (source)
+├── github.py        # GHCR/GitHub Packages API client (destination)
 ├── utils.py         # env config + table output
 ├── models.py        # pydantic models for API responses
 └── exceptions.py    # user-facing error types
@@ -99,6 +100,11 @@ point catches that base class and exits with `Error: <message>` — no traceback
   paragraphs long. Include the class name and chain with `raise ... from error`.
 - Map HTTP status codes to specific types (401/403, 404, other) rather than letting
   `raise_for_status()` surface.
+- `utils.fetch(url, headers, params, registry, env_hint, not_found)` holds the GET +
+  status-code mapping shared by `gitlab.py` and `github.py`. `registry` and `env_hint`
+  fill in the per-registry wording; `not_found` is the exception instance to raise on a
+  404 (e.g. `ProjectNotFound(project)`, `OwnerNotFound(owner)`) since the two registries
+  disagree on what's missing when a request 404s.
 
 ## Models
 
@@ -108,6 +114,12 @@ API responses are parsed into pydantic models in `models.py`.
   actually returns before writing or changing a model.
 - Required only for fields the API always sends; everything else gets a default.
 - Small convenience properties (e.g. `Repository.tag_names`) belong on the model.
+- GitLab's registry API returns tags inline with each repository; GHCR doesn't —
+  `github.list_images` fetches each package's versions separately and flattens their
+  `metadata.container.tags` onto `Package.tags`.
+
+GitLab paginates with an `x-next-page` response header; GitHub does not — page until a
+response returns fewer than `per_page` items instead of trusting a header.
 
 ## Output
 

@@ -17,6 +17,13 @@ class ProjectNotFound(Gitlab2GhcrError):
         super().__init__(f"Project '{project}' not found, or the token cannot read its registry.")
 
 
+class OwnerNotFound(Gitlab2GhcrError):
+    def __init__(self, owner):
+        super().__init__(
+            f"Owner '{owner}' not found on GitHub, or the token cannot read its packages."
+        )
+
+
 class RegistryAPIError(Gitlab2GhcrError):
     """An unexpected response from a registry API."""
 
