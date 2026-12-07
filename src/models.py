@@ -31,3 +31,11 @@ class Package(BaseModel):
     created_at: datetime | None = None
     updated_at: datetime | None = None
     tags: list[str] = []
+
+
+class Version(BaseModel):
+    id: int
+    name: str
+    created_at: datetime | None = None
+    updated_at: datetime | None = None
+    tags: list[str] = []

@@ -24,9 +24,10 @@ console script and no `src/<package>/__init__.py` — run files by path.
 
 ```
 src/
-├── gitlab2ghcr.py   # entry point: reads env, calls gitlab/utils, catches errors
+├── gitlab2ghcr.py   # entry point: migrates every repo/tag, verifies, summarizes
 ├── gitlab.py        # GitLab registry API client (source)
 ├── github.py        # GHCR/GitHub Packages API client (destination)
+├── migrate.py       # shells out to skopeo to copy one image between registries
 ├── utils.py         # env config + table output
 ├── models.py        # pydantic models for API responses
 └── exceptions.py    # user-facing error types
@@ -65,7 +66,6 @@ Config lives in environment variables, loaded from a git-ignored `.env`:
 | --- | --- |
 | `GITLAB_URL` | GitLab instance, e.g. `https://gitlab.com` |
 | `GITLAB_TOKEN` | PAT with `read_api`, `read_registry` |
-| `GITLAB_REGISTRY` | Registry host, e.g. `registry.gitlab.com` |
 | `GITLAB_PROJECT` | Source project path, e.g. `my-group/my-project` |
 | `GITHUB_REGISTRY` | Defaults to `ghcr.io` |
 | `GITHUB_OWNER` | GitHub user or org owning the packages |
@@ -84,9 +84,10 @@ def list_repositories(project=None):
 ```
 
 `load_dotenv()` runs once at import in `utils.py`; values already exported in the
-shell take precedence over `.env`. When adding a variable, add it to `.env.example`
-(committed, uses `export` syntax) and the README table. Never commit `.env`, never
-print a token value.
+shell take precedence over `.env`. `.env`/`.env.example` use plain `KEY=value` lines —
+no `export` prefix, since `load_dotenv()` parses the file directly rather than sourcing
+it as shell. When adding a variable, add it to `.env.example` (committed) and the
+README table. Never commit `.env`, never print a token value.
 
 ## Errors
 
@@ -127,6 +128,44 @@ Terminal tables go through `print_table(headers, rows)` in `utils.py`, which pad
 equal width. Truncate long cells — some repos have 26 commit-SHA tags and will stretch
 a table to a thousand characters. Show the first few plus `+N more`, and keep the exact
 count in its own column.
+
+## Migration
+
+`migrate.migrate_image(source_ref, dest_ref, source_creds, dest_creds)` shells out to
+`skopeo copy --all ...` for the actual blob/manifest transfer — never reimplement the
+registry protocol in Python. `--all` matters: some repos have `multiarch` tags, and
+`docker pull`/`push` would silently copy only the host's platform instead of the whole
+manifest list.
+
+`migrate_image` takes fully-resolved refs and creds; it doesn't read env vars or know
+about `Repository`/`Package` (same "inject config" rule as everywhere else). Building
+`source_ref`/`dest_ref` and resolving creds is the caller's job:
+
+- `source_ref = f"{repository.location}:{tag}"` — GitLab's `location` field is already
+  the full pullable path (registry host included), no string-building needed.
+- `dest_ref = f"{github_registry}/{owner}/{repository.path}:{tag}"` — the full GitLab
+  repo path is kept on the GHCR side (not shortened to the last segment), so names
+  stay collision-proof and traceable back to the source repo.
+- `source_creds = f"anything:{gitlab_token}"` — confirmed empirically with
+  `skopeo inspect`: GitLab's registry validates the PAT regardless of username.
+- `dest_creds = f"{github.whoami(github_token)}:{github_token}"` — the authenticating
+  identity must be the token's own GitHub account, not `GITHUB_OWNER`. They differ
+  whenever you're pushing into an org's packages (e.g. destination owner `Simpal-Labs`,
+  but you authenticate as your personal account) — don't assume they're the same string.
+- **Lowercase the whole `dest_ref`.** OCI repository names must be all-lowercase;
+  `GITHUB_OWNER` preserves GitHub's display casing (`Simpal-Labs`), so
+  `skopeo copy` rejects it uppercased with "repository name must be lowercase" if you
+  don't call `.lower()` on the assembled ref. Confirmed by running a real migration
+  end-to-end against `ghcr.io/simpal-labs/...`.
+
+`migrate.confirm_migration(versions, tag, dest_ref)` checks that `tag` resolves to a real
+version in GHCR after the copy — nothing more. It does **not** check timestamps. An
+earlier version required a freshly-bumped `updated_at` when overwriting an existing tag,
+on the assumption that any overwrite creates a new version. That assumption is false:
+pushing byte-identical content is a legitimate no-op for `skopeo`/GHCR — no new version
+is created, no timestamp moves — so a freshness check flags a correct no-op as a failure.
+Presence is the only thing that reliably distinguishes "copy worked" from "copy didn't,"
+confirmed by re-running the same migration twice against real tags.
 
 ## Verifying changes
 

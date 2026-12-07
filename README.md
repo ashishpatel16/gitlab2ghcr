@@ -6,7 +6,17 @@ Utility tool to migrate images and tags from GitLab Container Registry to GitHub
 
 - [uv](https://docs.astral.sh/uv/) (`brew install uv`)
 - Python 3.12+ (uv will fetch it if missing)
-- Docker or [skopeo](https://github.com/containers/skopeo) available on `PATH`, for moving image layers
+- [skopeo](https://github.com/podman-container-tools/skopeo) available on `PATH`, to copy images between
+  registries without a local pull — this also preserves multi-arch manifest lists, which
+  `docker pull`/`push` would silently flatten to your host's platform. Install it with:
+
+  ```bash
+  brew install skopeo                 # macOS
+  sudo apt-get install skopeo         # Debian/Ubuntu
+  sudo dnf install skopeo             # Fedora/RHEL
+  ```
+
+  Other platforms: see skopeo's [install docs](https://github.com/podman-container-tools/skopeo/blob/main/install.md).
 
 ## Setup
 
@@ -30,7 +40,6 @@ cp .env.example .env
 | --- | --- | --- |
 | `GITLAB_URL` | yes | GitLab instance URL, e.g. `https://gitlab.com` or your self-hosted URL |
 | `GITLAB_TOKEN` | yes | GitLab personal access token with `read_api` and `read_registry` scopes |
-| `GITLAB_REGISTRY` | yes | Registry host for that instance, e.g. `registry.gitlab.com` |
 | `GITLAB_PROJECT` | yes | Source project path, e.g. `my-group/my-project` |
 | `GITHUB_REGISTRY` | no | Defaults to `ghcr.io` |
 | `GITHUB_OWNER` | yes | GitHub user or org that will own the migrated packages |
@@ -47,7 +56,9 @@ export GITLAB_TOKEN="glpat-xxxxxxxxxxxx"
 
 ## Usage
 
-List every container repository in `GITLAB_PROJECT`, with its tags:
+Running the CLI migrates everything: it lists every repository/tag in `GITLAB_PROJECT`,
+lists what already exists in `GITHUB_OWNER`'s GHCR packages, then copies every tag across
+with `skopeo` (overwriting tags that already exist) and verifies each copy landed:
 
 ```bash
 uv run src/gitlab2ghcr.py
@@ -60,7 +71,19 @@ ID    REPOSITORY                  TAGS  TAG NAMES
 42    my-group/my-project/worker  0     -
 
 2 repositories
+...                                          # GHCR's current packages, same table shape
+Migrating: 100%|██████████████████| 26/26 [00:42<00:00,  1.6s/tag]
+Migrated ghcr.io/my-org/my-group/my-project/api:dev
+Overwrote ghcr.io/my-org/my-group/my-project/api:1cd1a033
+...
+26 tag(s) migrated successfully.
 ```
+
+A tag counts as "overwritten" if it already existed in GHCR before this run; migration
+always proceeds either way — re-running is safe even if nothing changed upstream, since
+`skopeo` no-ops on an unchanged push rather than failing. Any tag that fails to migrate or
+can't be confirmed afterward is listed in a failures table at the end, and the process
+exits non-zero if anything failed — the rest of the batch still runs to completion.
 
 Or from your own code — `list_repositories` takes its config as arguments and returns
 `models.Repository` objects:
@@ -88,9 +111,10 @@ uv add <package>
 ```
 .
 ├── src/
-│   ├── gitlab2ghcr.py   # entry point
+│   ├── gitlab2ghcr.py   # entry point: migrates every repo/tag and verifies it
 │   ├── gitlab.py        # GitLab registry API client
 │   ├── github.py        # GHCR/GitHub Packages API client
+│   ├── migrate.py       # shells out to skopeo; verifies each copy
 │   ├── utils.py         # env config + table output
 │   ├── models.py        # pydantic models for registry responses
 │   └── exceptions.py    # user-facing error types

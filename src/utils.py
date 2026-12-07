@@ -77,6 +77,16 @@ def print_images(images: list[Package]) -> None:
     print(f"\n{len(rows)} packages")
 
 
+def print_summary(succeeded: int, failed: list[tuple[str, str, str]]) -> None:
+    """Print a final migration count, plus a table of any failures."""
+    print(f"\n{succeeded} tag(s) migrated successfully.")
+    if not failed:
+        return
+
+    print(f"{len(failed)} tag(s) failed:\n")
+    print_table(["REPOSITORY", "TAG", "REASON"], [list(row) for row in failed])
+
+
 def print_table(headers: list[str], rows: list[list[str]]) -> None:
     """Print rows of strings padded to equal column widths."""
     widths = [max(len(h), *(len(r[i]) for r in rows)) for i, h in enumerate(headers)]

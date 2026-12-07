@@ -30,3 +30,8 @@ class RegistryAPIError(Gitlab2GhcrError):
 
 class ImageCopyError(Gitlab2GhcrError):
     """Copying an image between registries failed."""
+
+
+class MigrationVerificationFailed(Gitlab2GhcrError):
+    def __init__(self, dest_ref):
+        super().__init__(f"Could not confirm {dest_ref} migrated correctly — check GHCR manually.")
